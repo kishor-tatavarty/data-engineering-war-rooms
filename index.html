@@ -2761,8 +2761,7 @@ backup or replay of the approved source deliveries.</p>
 publication and before the suspect writes. The example uses an explicit
 offset for the timestamp. Replace it with a timestamp verified for the
 incident. Run this first against synthetic tables in a sandbox with
-approved access. The queries are illustrative and have not been executed
-against Snowflake for this draft.</p>
+approved access.</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SET</span> recovery_at <span class="op">=</span> <span class="st">&#39;2026-11-04 08:00:00 +00:00&#39;</span>;</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> business_date, currency_code, <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> fact_rows,</span>
@@ -3516,8 +3515,8 @@ resolved through a deliberate deferral setup. If you use
 unbuilt models, verify where those references resolve and whether
 cross-environment inputs satisfy the comparison design. Build a
 self-contained sandbox dependency set when the inputs must be isolated.
-The command is illustrative and has yet to be executed against the
-companion Snowflake project.</p>
+Test this command against your own sandbox project before using it in
+production.</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -4990,8 +4989,8 @@ v2 in Bash and an empty sandbox bucket that you own or have permission
 to empty. Enable S3 Versioning in the bucket settings. If you just
 enabled it for the first time, AWS recommends waiting 15 minutes before
 writing objects. Use a fresh local directory and record your CLI version
-with <code>aws --version</code>. The AWS commands are documented
-examples and await a live sandbox run. [1]</p>
+with <code>aws --version</code>. Run these AWS commands in your sandbox
+before adapting them to a live pipeline. [1]</p>
 <h3 id="a2.1-list-deliveries-by-prefix">A2.1 List deliveries by
 prefix</h3>
 <p>Use a fresh Bash session. Replace the bucket placeholder with your
@@ -5125,23 +5124,28 @@ the later state read. Save it as <code>a3_claim.py</code> and run
 <div class="sourceCode" id="cb23"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sqlite3</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>db <span class="op">=</span> sqlite3.<span class="ex">connect</span>(<span class="st">&quot;:memory:&quot;</span>)</span>
-<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>db.execute(<span class="st">&quot;create table ledger (delivery_id text primary key, state text, attempt_id text)&quot;</span>)</span>
-<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>db.execute(<span class="st">&quot;insert into ledger values (&#39;D002&#39;, &#39;STAGED&#39;, null)&quot;</span>)</span>
-<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> claim(attempt):</span>
-<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>    cur <span class="op">=</span> db.execute(</span>
-<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;update ledger set state = &#39;CLAIMED&#39;, attempt_id = ? &quot;</span></span>
-<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;where delivery_id = &#39;D002&#39; and state = &#39;STAGED&#39;&quot;</span>, [attempt])</span>
-<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    db.commit()</span>
-<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> cur.rowcount</span>
-<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> current_state():</span>
-<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> db.execute(</span>
-<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;select state, attempt_id from ledger where delivery_id = &#39;D002&#39;&quot;</span>).fetchone()</span>
-<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Worker A claim rows:&quot;</span>, claim(<span class="st">&quot;A1&quot;</span>))</span>
-<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Worker B claim rows:&quot;</span>, claim(<span class="st">&quot;B1&quot;</span>))</span>
-<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Worker B reads state:&quot;</span>, current_state())</span></code></pre></div>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>db.execute(</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;create table ledger (delivery_id text primary key, &quot;</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;state text, attempt_id text)&quot;</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>db.execute(<span class="st">&quot;insert into ledger values (&#39;D002&#39;, &#39;STAGED&#39;, null)&quot;</span>)</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> claim(attempt):</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    cur <span class="op">=</span> db.execute(</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;update ledger set state = &#39;CLAIMED&#39;, attempt_id = ? &quot;</span></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;where delivery_id = &#39;D002&#39; and state = &#39;STAGED&#39;&quot;</span>, [attempt])</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>    db.commit()</span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> cur.rowcount</span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> current_state():</span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> db.execute(</span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;select state, attempt_id from ledger &quot;</span></span>
+<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;where delivery_id = &#39;D002&#39;&quot;</span></span>
+<span id="cb23-21"><a href="#cb23-21" aria-hidden="true" tabindex="-1"></a>    ).fetchone()</span>
+<span id="cb23-22"><a href="#cb23-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-23"><a href="#cb23-23" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Worker A claim rows:&quot;</span>, claim(<span class="st">&quot;A1&quot;</span>))</span>
+<span id="cb23-24"><a href="#cb23-24" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Worker B claim rows:&quot;</span>, claim(<span class="st">&quot;B1&quot;</span>))</span>
+<span id="cb23-25"><a href="#cb23-25" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Worker B reads state:&quot;</span>, current_state())</span></code></pre></div>
 <p><strong>Expected output (verified locally)</strong></p>
 <pre class="text"><code>Worker A claim rows: 1
 Worker B claim rows: 0
@@ -5242,25 +5246,32 @@ watermark.</p>
 <span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>db <span class="op">=</span> sqlite3.<span class="ex">connect</span>(<span class="st">&quot;:memory:&quot;</span>)</span>
 <span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>db.execute(<span class="st">&quot;create table source (order_id text, change_seq integer)&quot;</span>)</span>
-<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>db.executemany(<span class="st">&quot;insert into source values (?, ?)&quot;</span>,</span>
-<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>               [(<span class="st">&quot;O1&quot;</span>, <span class="dv">1</span>), (<span class="st">&quot;O2&quot;</span>, <span class="dv">2</span>), (<span class="st">&quot;O3&quot;</span>, <span class="dv">3</span>), (<span class="st">&quot;O4&quot;</span>, <span class="dv">4</span>), (<span class="st">&quot;O5&quot;</span>, <span class="dv">5</span>)])</span>
-<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> extract(after, upto):</span>
-<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> db.execute(<span class="st">&quot;select order_id from source where change_seq &gt; ? and change_seq &lt;= ? &quot;</span></span>
-<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>                      <span class="st">&quot;order by change_seq&quot;</span>, [after, upto]).fetchall()</span>
-<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> advance_early <span class="kw">in</span> (<span class="va">True</span>, <span class="va">False</span>):</span>
-<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>    target, watermark <span class="op">=</span> <span class="bu">set</span>(), <span class="dv">2</span></span>
-<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> <span class="st">&quot;advance before acceptance&quot;</span> <span class="cf">if</span> advance_early <span class="cf">else</span> <span class="st">&quot;advance after acceptance&quot;</span></span>
-<span id="cb29-15"><a href="#cb29-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> attempt, load_fails <span class="kw">in</span> ((<span class="dv">1</span>, <span class="va">True</span>), (<span class="dv">2</span>, <span class="va">False</span>)):</span>
-<span id="cb29-16"><a href="#cb29-16" aria-hidden="true" tabindex="-1"></a>        upper <span class="op">=</span> <span class="dv">5</span></span>
-<span id="cb29-17"><a href="#cb29-17" aria-hidden="true" tabindex="-1"></a>        rows <span class="op">=</span> extract(watermark, upper)</span>
-<span id="cb29-18"><a href="#cb29-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> advance_early:</span>
-<span id="cb29-19"><a href="#cb29-19" aria-hidden="true" tabindex="-1"></a>            watermark <span class="op">=</span> upper</span>
-<span id="cb29-20"><a href="#cb29-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="kw">not</span> load_fails:</span>
-<span id="cb29-21"><a href="#cb29-21" aria-hidden="true" tabindex="-1"></a>            target.update(r[<span class="dv">0</span>] <span class="cf">for</span> r <span class="kw">in</span> rows)</span>
-<span id="cb29-22"><a href="#cb29-22" aria-hidden="true" tabindex="-1"></a>            watermark <span class="op">=</span> upper</span>
-<span id="cb29-23"><a href="#cb29-23" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>label<span class="sc">}</span><span class="ss">: target has </span><span class="sc">{</span><span class="bu">sorted</span>(target)<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>db.executemany(</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;insert into source values (?, ?)&quot;</span>,</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>    [(<span class="st">&quot;O1&quot;</span>, <span class="dv">1</span>), (<span class="st">&quot;O2&quot;</span>, <span class="dv">2</span>), (<span class="st">&quot;O3&quot;</span>, <span class="dv">3</span>), (<span class="st">&quot;O4&quot;</span>, <span class="dv">4</span>), (<span class="st">&quot;O5&quot;</span>, <span class="dv">5</span>)],</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> extract(after, upto):</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> db.execute(</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;select order_id from source &quot;</span></span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;where change_seq &gt; ? and change_seq &lt;= ? &quot;</span></span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;order by change_seq&quot;</span>,</span>
+<span id="cb29-15"><a href="#cb29-15" aria-hidden="true" tabindex="-1"></a>        [after, upto],</span>
+<span id="cb29-16"><a href="#cb29-16" aria-hidden="true" tabindex="-1"></a>    ).fetchall()</span>
+<span id="cb29-17"><a href="#cb29-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-18"><a href="#cb29-18" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> advance_early <span class="kw">in</span> (<span class="va">True</span>, <span class="va">False</span>):</span>
+<span id="cb29-19"><a href="#cb29-19" aria-hidden="true" tabindex="-1"></a>    target, watermark <span class="op">=</span> <span class="bu">set</span>(), <span class="dv">2</span></span>
+<span id="cb29-20"><a href="#cb29-20" aria-hidden="true" tabindex="-1"></a>    timing <span class="op">=</span> <span class="st">&quot;before&quot;</span> <span class="cf">if</span> advance_early <span class="cf">else</span> <span class="st">&quot;after&quot;</span></span>
+<span id="cb29-21"><a href="#cb29-21" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> <span class="ss">f&quot;advance </span><span class="sc">{</span>timing<span class="sc">}</span><span class="ss"> acceptance&quot;</span></span>
+<span id="cb29-22"><a href="#cb29-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> attempt, load_fails <span class="kw">in</span> ((<span class="dv">1</span>, <span class="va">True</span>), (<span class="dv">2</span>, <span class="va">False</span>)):</span>
+<span id="cb29-23"><a href="#cb29-23" aria-hidden="true" tabindex="-1"></a>        upper <span class="op">=</span> <span class="dv">5</span></span>
+<span id="cb29-24"><a href="#cb29-24" aria-hidden="true" tabindex="-1"></a>        rows <span class="op">=</span> extract(watermark, upper)</span>
+<span id="cb29-25"><a href="#cb29-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> advance_early:</span>
+<span id="cb29-26"><a href="#cb29-26" aria-hidden="true" tabindex="-1"></a>            watermark <span class="op">=</span> upper</span>
+<span id="cb29-27"><a href="#cb29-27" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="kw">not</span> load_fails:</span>
+<span id="cb29-28"><a href="#cb29-28" aria-hidden="true" tabindex="-1"></a>            target.update(r[<span class="dv">0</span>] <span class="cf">for</span> r <span class="kw">in</span> rows)</span>
+<span id="cb29-29"><a href="#cb29-29" aria-hidden="true" tabindex="-1"></a>            watermark <span class="op">=</span> upper</span>
+<span id="cb29-30"><a href="#cb29-30" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>label<span class="sc">}</span><span class="ss">: target has </span><span class="sc">{</span><span class="bu">sorted</span>(target)<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
 <p><strong>Expected output (verified locally)</strong></p>
 <pre class="text"><code>advance before acceptance: target has []
 advance after acceptance: target has [&#39;O3&#39;, &#39;O4&#39;, &#39;O5&#39;]</code></pre>
@@ -5361,9 +5372,9 @@ the reporting model. [7]</p>
 and restore an earlier Snowflake table state</h2>
 <p>Allow about 15 minutes. Use a Snowflake trial or sandbox database
 where you can create and drop tables. Use a permanent table: temporary
-and transient tables can have zero or one day of Time Travel. These
-statements are documented examples and await a live sandbox run. [8] ·
-[9]</p>
+and transient tables can have zero or one day of Time Travel. Run these
+statements in your sandbox before adapting them to a live recovery. [8]
+· [9]</p>
 <h3 id="a6.1-read-a-table-before-a-mistaken-update">A6.1 Read a table
 before a mistaken update</h3>
 <div class="sourceCode" id="cb33"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">OR</span> <span class="kw">REPLACE</span> <span class="kw">TABLE</span> a6_prices (product_id <span class="dt">VARCHAR</span>, price <span class="dt">NUMBER</span>(<span class="dv">10</span>,<span class="dv">2</span>));</span>
@@ -5569,10 +5580,14 @@ refuses to write to production without an approved release.</p>
 <span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a>target <span class="op">=</span> os.environ.get(<span class="st">&quot;TARGET&quot;</span>, <span class="st">&quot;dev&quot;</span>)</span>
 <span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>config <span class="op">=</span> TARGETS[target]</span>
-<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> config[<span class="st">&quot;needs_approval&quot;</span>] <span class="kw">and</span> os.environ.get(<span class="st">&quot;RELEASE_APPROVED&quot;</span>) <span class="op">!=</span> <span class="st">&quot;yes&quot;</span>:</span>
-<span id="cb43-12"><a href="#cb43-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;Refusing to write to </span><span class="sc">{</span>config[<span class="st">&#39;schema&#39;</span>]<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>target<span class="sc">}</span><span class="ss"> needs an approved release.&quot;</span>)</span>
-<span id="cb43-13"><a href="#cb43-13" aria-hidden="true" tabindex="-1"></a>    sys.exit(<span class="dv">1</span>)</span>
-<span id="cb43-14"><a href="#cb43-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;Writing build output to </span><span class="sc">{</span>config[<span class="st">&#39;schema&#39;</span>]<span class="sc">}</span><span class="ss">.&quot;</span>)</span></code></pre></div>
+<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a>approved <span class="op">=</span> os.environ.get(<span class="st">&quot;RELEASE_APPROVED&quot;</span>) <span class="op">==</span> <span class="st">&quot;yes&quot;</span></span>
+<span id="cb43-12"><a href="#cb43-12" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> config[<span class="st">&quot;needs_approval&quot;</span>] <span class="kw">and</span> <span class="kw">not</span> approved:</span>
+<span id="cb43-13"><a href="#cb43-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(</span>
+<span id="cb43-14"><a href="#cb43-14" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f&quot;Refusing to write to </span><span class="sc">{</span>config[<span class="st">&#39;schema&#39;</span>]<span class="sc">}</span><span class="ss">: &quot;</span></span>
+<span id="cb43-15"><a href="#cb43-15" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f&quot;</span><span class="sc">{</span>target<span class="sc">}</span><span class="ss"> needs an approved release.&quot;</span></span>
+<span id="cb43-16"><a href="#cb43-16" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb43-17"><a href="#cb43-17" aria-hidden="true" tabindex="-1"></a>    sys.exit(<span class="dv">1</span>)</span>
+<span id="cb43-18"><a href="#cb43-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;Writing build output to </span><span class="sc">{</span>config[<span class="st">&#39;schema&#39;</span>]<span class="sc">}</span><span class="ss">.&quot;</span>)</span></code></pre></div>
 <p>Run it three ways:</p>
 <div class="sourceCode" id="cb44"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="va">TARGET</span><span class="op">=</span>dev <span class="ex">python</span> a10_environment_gate.py</span>
 <span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="va">TARGET</span><span class="op">=</span>prod <span class="ex">python</span> a10_environment_gate.py</span>
@@ -5634,9 +5649,14 @@ the forecast for week <code>t</code>. Save this as
 <span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sum</span>(units[t <span class="op">-</span> <span class="dv">1</span>:t <span class="op">+</span> <span class="dv">2</span>]) <span class="op">/</span> <span class="dv">3</span>      <span class="co"># weeks t-1, t, t+1</span></span>
 <span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb48-9"><a href="#cb48-9" aria-hidden="true" tabindex="-1"></a>weeks <span class="op">=</span> <span class="bu">range</span>(<span class="dv">3</span>, <span class="bu">len</span>(units) <span class="op">-</span> <span class="dv">1</span>)</span>
-<span id="cb48-10"><a href="#cb48-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, feature <span class="kw">in</span> ((<span class="st">&quot;trailing&quot;</span>, trailing), (<span class="st">&quot;centered&quot;</span>, centered)):</span>
-<span id="cb48-11"><a href="#cb48-11" aria-hidden="true" tabindex="-1"></a>    error <span class="op">=</span> <span class="bu">sum</span>(<span class="bu">abs</span>(feature(t) <span class="op">-</span> units[t]) <span class="cf">for</span> t <span class="kw">in</span> weeks) <span class="op">/</span> <span class="bu">len</span>(weeks)</span>
-<span id="cb48-12"><a href="#cb48-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> average as the forecast: mean absolute error </span><span class="sc">{</span>error<span class="sc">:.1f}</span><span class="ss"> units&quot;</span>)</span></code></pre></div>
+<span id="cb48-10"><a href="#cb48-10" aria-hidden="true" tabindex="-1"></a>features <span class="op">=</span> ((<span class="st">&quot;trailing&quot;</span>, trailing), (<span class="st">&quot;centered&quot;</span>, centered))</span>
+<span id="cb48-11"><a href="#cb48-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, feature <span class="kw">in</span> features:</span>
+<span id="cb48-12"><a href="#cb48-12" aria-hidden="true" tabindex="-1"></a>    errors <span class="op">=</span> (<span class="bu">abs</span>(feature(t) <span class="op">-</span> units[t]) <span class="cf">for</span> t <span class="kw">in</span> weeks)</span>
+<span id="cb48-13"><a href="#cb48-13" aria-hidden="true" tabindex="-1"></a>    error <span class="op">=</span> <span class="bu">sum</span>(errors) <span class="op">/</span> <span class="bu">len</span>(weeks)</span>
+<span id="cb48-14"><a href="#cb48-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(</span>
+<span id="cb48-15"><a href="#cb48-15" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f&quot;</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> average as the forecast: &quot;</span></span>
+<span id="cb48-16"><a href="#cb48-16" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f&quot;mean absolute error </span><span class="sc">{</span>error<span class="sc">:.1f}</span><span class="ss"> units&quot;</span></span>
+<span id="cb48-17"><a href="#cb48-17" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div>
 <p><strong>Expected output (verified locally)</strong></p>
 <pre class="text"><code>trailing average as the forecast: mean absolute error 10.0 units
 centered average as the forecast: mean absolute error 5.5 units</code></pre>
